@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "zentao": {
+      "command": "/path/to/zentao-mcp-server.exe",
+      "env": {
+        "ZENTAO_BASE_URL": "http://your-zentao-server/api.php/v1",
+        "ZENTAO_ACCOUNT": "your-account",
+        "ZENTAO_PASSWORD": "your-password"
+      }
+    }
+  }
+}

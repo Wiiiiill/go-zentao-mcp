@@ -1,0 +1,63 @@
+# Cursor AI Rules
+
+## Git Commit Messages
+根据项目的 commitlint 配置（@commitlint/config-conventional）生成提交消息：
+
+### 基本规则
+- **语言**：提交消息必须使用中文（包括 subject 和 body）
+- **格式**：`type: description`
+- **大小写**：subject 部分必须全部小写，不能使用 sentence-case、start-case、pascal-case 或 upper-case
+- **长度限制**：header（包括 type 和 subject）最大长度为 108 个字符
+- **空行要求**：
+  - 如果有 body，必须在 header 和 body 之间留一个空行
+  - 如果有 footer，必须在 body 和 footer 之间留一个空行
+
+### 允许的类型（type）
+只能使用以下类型之一：
+- `feat`: 新功能
+- `fix`: 修复 bug
+- `perf`: 性能优化
+- `style`: 代码格式调整（不影响功能）
+- `docs`: 文档更新
+- `test`: 测试相关
+- `refactor`: 代码重构（不是新功能也不是修复）
+- `build`: 构建系统或外部依赖的变更
+- `ci`: CI 配置文件和脚本的变更
+- `chore`: 其他不修改 src 或测试文件的变更
+- `revert`: 回退之前的提交
+- `wip`: 进行中的工作
+- `workflow`: 工作流程相关
+- `types`: 类型定义文件的变更
+- `release`: 发布新版本
+
+### 示例
+简短提交：
+```
+feat: 添加用户登录功能
+fix: 修复路由导航错误
+docs: 更新项目文档说明
+style: 优化页面布局样式
+refactor: 重构用户模块代码
+test: 添加用户模块单元测试
+chore: 更新项目依赖包
+perf: 优化列表渲染性能
+build: 升级 vite 构建配置
+ci: 更新 github actions 配置
+```
+
+带 body 的提交：
+```
+feat: 添加用户权限管理功能
+
+实现了基于角色的权限控制系统，支持动态路由和按钮级别的权限管理
+```
+
+### 注意事项
+- subject 不能为空
+- type 不能为空
+- 所有英文单词首字母不能大写，必须全部小写
+- 不要在提交消息中包含 "init" 关键词（会被忽略）
+
+## General Guidelines
+- Always respond in Chinese when communicating with users
+
