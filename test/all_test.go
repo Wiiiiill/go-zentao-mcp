@@ -59,7 +59,7 @@ func TestAllMCPTools(t *testing.T) {
 
 	// 2. 用户管理
 	t.Run("3.获取用户列表", func(t *testing.T) {
-		resp, err := client.ListUsers()
+		resp, err := client.ListUsers("1", "20")
 		if err != nil {
 			t.Fatalf("获取用户列表失败: %v", err)
 		}
@@ -70,11 +70,11 @@ func TestAllMCPTools(t *testing.T) {
 	var userID string
 	t.Run("4.获取单个用户", func(t *testing.T) {
 		// 先获取用户列表找到第一个用户
-		_, err := client.ListUsers()
+		_, err := client.ListUsers("1", "20")
 		if err != nil {
 			t.Skip("无法获取用户列表")
 		}
-		
+
 		// 尝试获取管理员用户
 		userID = "admin"
 		resp, err := client.GetUser(userID)
@@ -101,7 +101,7 @@ func TestAllMCPTools(t *testing.T) {
 		if err != nil || len(fmt.Sprintf("%v", programs)) == 0 {
 			t.Skip("没有可用的项目集")
 		}
-		
+
 		// 尝试获取 ID=1 的项目集
 		resp, err := client.GetProgram("1")
 		if err != nil {
@@ -121,7 +121,7 @@ func TestAllMCPTools(t *testing.T) {
 		}
 		data, _ := json.MarshalIndent(resp, "", "  ")
 		t.Logf("✓ 产品列表: %s", data)
-		
+
 		// 尝试提取第一个产品 ID
 		productID = "1"
 	})
@@ -174,7 +174,7 @@ func TestAllMCPTools(t *testing.T) {
 		}
 		data, _ := json.MarshalIndent(resp, "", "  ")
 		t.Logf("✓ 项目列表: %s", data)
-		
+
 		projectID = "1"
 	})
 
@@ -249,7 +249,7 @@ func TestAllMCPTools(t *testing.T) {
 // TestCreateAndDelete 测试创建和删除功能（需要权限）
 func TestCreateAndDelete(t *testing.T) {
 	t.Skip("跳过创建和删除测试，避免污染数据")
-	
+
 	client := setupClient(t)
 
 	t.Run("创建用户", func(t *testing.T) {
@@ -275,7 +275,7 @@ func TestConcurrent(t *testing.T) {
 		done := make(chan bool, 10)
 		for i := 0; i < 10; i++ {
 			go func(id int) {
-				_, err := client.ListUsers()
+				_, err := client.ListUsers("1", "20")
 				if err != nil {
 					t.Logf("请求 %d 失败: %v", id, err)
 				} else {
@@ -296,7 +296,7 @@ func TestConcurrent(t *testing.T) {
 func TestErrorHandling(t *testing.T) {
 	t.Run("无效URL", func(t *testing.T) {
 		client := zentao.NewClient("http://invalid-url-12345.com")
-		_, err := client.ListUsers()
+		_, err := client.ListUsers("1", "20")
 		if err == nil {
 			t.Error("应该返回错误")
 		}
@@ -306,7 +306,7 @@ func TestErrorHandling(t *testing.T) {
 	t.Run("错误的Token", func(t *testing.T) {
 		client := zentao.NewClient(DefaultBaseURL)
 		client.SetToken("invalid-token-123")
-		_, err := client.ListUsers()
+		_, err := client.ListUsers("1", "20")
 		if err != nil {
 			t.Logf("✓ 正确处理Token错误: %v", err)
 		}
@@ -323,4 +323,3 @@ func TestErrorHandling(t *testing.T) {
 		}
 	})
 }
-

@@ -158,8 +158,8 @@ func (c *Client) UpdateUsers(id string, req *UpdateUsersRequest) (*UpdateUsersRe
 }
 
 // ListUsers 获取用户列表
-func (c *Client) ListUsers() (*ListUsersResponse, error) {
-	path := "/users"
+func (c *Client) ListUsers(page, limit string) (*ListUsersResponse, error) {
+	path := fmt.Sprintf("/users?page=%s&limit=%s", page, limit)
 	resp, err := c.doRequest("GET", path, nil)
 	if err != nil {
 		return nil, err

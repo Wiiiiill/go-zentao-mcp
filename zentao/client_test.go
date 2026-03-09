@@ -146,7 +146,7 @@ func TestListUsers(t *testing.T) {
 	client := NewClient(server.URL)
 	client.SetToken("test-token")
 
-	_, err := client.ListUsers()
+	_, err := client.ListUsers("1", "20")
 	if err != nil {
 		t.Fatalf("ListUsers failed: %v", err)
 	}

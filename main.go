@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"strconv"
 
 	"github.com/fuckzentao/zentao"
 	"github.com/mark3labs/mcp-go/mcp"
@@ -24,7 +25,7 @@ func initZentaoClient() {
 	// 如果提供了账号密码环境变量，自动登录
 	account := os.Getenv("ZENTAO_ACCOUNT")
 	password := os.Getenv("ZENTAO_PASSWORD")
-	
+
 	if account != "" && password != "" {
 		log.Printf("检测到环境变量 ZENTAO_ACCOUNT，尝试自动登录...")
 		resp, err := zentaoClient.CreateTokens(&zentao.CreateTokensRequest{
@@ -64,20 +65,20 @@ func main() {
 
 func registerAllTools(s *server.MCPServer) {
 	registerAuthTools(s)      // 认证 (2个)
-	registerUserTools(s)       // 用户 (5个)
-	registerProgramTools(s)    // 项目集 (5个)
-	registerProductTools(s)    // 产品 (17个)
-	registerStoryTools(s)      // 需求 (8个)
-	registerProjectTools(s)    // 项目 (6个)
-	registerBuildTools(s)      // 版本 (7个)
-	registerExecutionTools(s)  // 执行 (5个)
-	registerTaskTools(s)       // 任务 (5个)
-	registerBugTools(s)        // Bug (5个)
-	registerTestcaseTools(s)   // 测试用例 (5个)
-	registerTesttaskTools(s)   // 测试单 (3个)
-	registerFeedbackTools(s)   // 反馈 (7个)
-	registerTicketTools(s)     // 工单 (5个)
-	
+	registerUserTools(s)      // 用户 (5个)
+	registerProgramTools(s)   // 项目集 (5个)
+	registerProductTools(s)   // 产品 (17个)
+	registerStoryTools(s)     // 需求 (8个)
+	registerProjectTools(s)   // 项目 (6个)
+	registerBuildTools(s)     // 版本 (7个)
+	registerExecutionTools(s) // 执行 (5个)
+	registerTaskTools(s)      // 任务 (5个)
+	registerBugTools(s)       // Bug (5个)
+	registerTestcaseTools(s)  // 测试用例 (5个)
+	registerTesttaskTools(s)  // 测试单 (3个)
+	registerFeedbackTools(s)  // 反馈 (7个)
+	registerTicketTools(s)    // 工单 (5个)
+
 	log.Printf("✓ 已注册 82 个 MCP 工具")
 }
 
@@ -158,10 +159,21 @@ func registerUserTools(s *server.MCPServer) {
 
 	// 获取用户列表
 	addTool(s, "zentao_list_users", "获取用户列表",
-		map[string]interface{}{},
+		map[string]interface{}{
+			"page":  map[string]interface{}{"type": "string", "description": "页码"},
+			"limit": map[string]interface{}{"type": "string", "description": "每页数量"},
+		},
 		[]string{},
 		func(arguments map[string]interface{}) (*mcp.CallToolResult, error) {
-			resp, err := zentaoClient.ListUsers()
+			page := "1"
+			limit := "20"
+			if p, ok := arguments["page"].(string); ok {
+				page = p
+			}
+			if l, ok := arguments["limit"].(string); ok {
+				limit = l
+			}
+			resp, err := zentaoClient.ListUsers(page, limit)
 			if err != nil {
 				return nil, fmt.Errorf("获取用户列表失败: %w", err)
 			}
@@ -356,10 +368,63 @@ func registerProductTools(s *server.MCPServer) {
 
 	// 创建产品
 	addTool(s, "zentao_create_product", "创建产品",
-		map[string]interface{}{},
-		[]string{},
+		map[string]interface{}{
+			"name": map[string]interface{}{
+				"type": "string", "description": "产品名称",
+			},
+			"code": map[string]interface{}{
+				"type": "string", "description": "产品代号",
+			},
+			"program": map[string]interface{}{
+				"type": "string", "description": "所属项目集",
+			},
+			"line": map[string]interface{}{
+				"type": "string", "description": "所属产品线",
+			},
+			"type": map[string]interface{}{
+				"type": "string", "description": "产品类型(normal 正常 | branch 多分支 | platform 多平台)",
+			},
+			"desc": map[string]interface{}{
+				"type": "string", "description": "产品描述",
+			},
+			"acl": map[string]interface{}{
+				"type": "string", "description": "访问控制（open 公开 | private 私有）",
+			},
+		},
+		[]string{"name", "code"},
 		func(arguments map[string]interface{}) (*mcp.CallToolResult, error) {
-			resp, err := zentaoClient.CreateProducts(&zentao.CreateProductsRequest{})
+			req := &zentao.CreateProductsRequest{}
+
+			if name, ok := arguments["name"].(string); ok {
+				req.Name = name
+			}
+			if code, ok := arguments["code"].(string); ok {
+				// code 在 JSON 中是 int，但这里用 string 接收后转换
+				if codeInt, err := strconv.Atoi(code); err == nil {
+					req.Code = codeInt
+				}
+			}
+			if program, ok := arguments["program"].(string); ok {
+				if programInt, err := strconv.Atoi(program); err == nil {
+					req.Program = programInt
+				}
+			}
+			if line, ok := arguments["line"].(string); ok {
+				if lineInt, err := strconv.Atoi(line); err == nil {
+					req.Line = lineInt
+				}
+			}
+			if typ, ok := arguments["type"].(string); ok {
+				req.Type = typ
+			}
+			if desc, ok := arguments["desc"].(string); ok {
+				req.Desc = desc
+			}
+			if acl, ok := arguments["acl"].(string); ok {
+				req.Acl = acl
+			}
+
+			resp, err := zentaoClient.CreateProducts(req)
 			if err != nil {
 				return nil, fmt.Errorf("创建产品失败: %w", err)
 			}
@@ -618,10 +683,58 @@ func registerProjectTools(s *server.MCPServer) {
 
 	// 创建项目
 	addTool(s, "zentao_create_project", "创建项目",
-		map[string]interface{}{},
-		[]string{},
+		map[string]interface{}{
+			"name": map[string]interface{}{
+				"type": "string", "description": "项目名称",
+			},
+			"begin": map[string]interface{}{
+				"type": "string", "description": "计划开始日期",
+			},
+			"end": map[string]interface{}{
+				"type": "string", "description": "计划结束日期",
+			},
+			"products": map[string]interface{}{
+				"type": "array", "description": "关联产品，比如 [1, 2]，不能为空",
+			},
+			"code": map[string]interface{}{
+				"type": "string", "description": "项目编号",
+			},
+			"model": map[string]interface{}{
+				"type": "string", "description": "项目模型，默认为scrum",
+			},
+			"parent": map[string]interface{}{
+				"type": "string", "description": "所属项目集，默认为0",
+			},
+		},
+		[]string{"name", "begin", "end", "products", "code"},
 		func(arguments map[string]interface{}) (*mcp.CallToolResult, error) {
-			resp, err := zentaoClient.CreateProjects(&zentao.CreateProjectsRequest{})
+			req := &zentao.CreateProjectsRequest{}
+
+			if name, ok := arguments["name"].(string); ok {
+				req.Name = name
+			}
+			if begin, ok := arguments["begin"].(string); ok {
+				req.Begin = begin
+			}
+			if end, ok := arguments["end"].(string); ok {
+				req.End = end
+			}
+			if products, ok := arguments["products"].([]interface{}); ok {
+				req.Products = products
+			}
+			if code, ok := arguments["code"].(string); ok {
+				req.Code = code
+			}
+			if model, ok := arguments["model"].(string); ok {
+				req.Model = model
+			}
+			if parent, ok := arguments["parent"].(string); ok {
+				if parentInt, err := strconv.Atoi(parent); err == nil {
+					req.Parent = parentInt
+				}
+			}
+
+			resp, err := zentaoClient.CreateProjects(req)
 			if err != nil {
 				return nil, fmt.Errorf("创建项目失败: %w", err)
 			}
@@ -723,10 +836,80 @@ func registerStoryTools(s *server.MCPServer) {
 
 	// 创建需求
 	addTool(s, "zentao_create_story", "创建需求",
-		map[string]interface{}{},
-		[]string{},
+		map[string]interface{}{
+			"title": map[string]interface{}{
+				"type": "string", "description": "需求标题",
+			},
+			"product": map[string]interface{}{
+				"type": "string", "description": "所属产品",
+			},
+			"pri": map[string]interface{}{
+				"type": "string", "description": "优先级",
+			},
+			"category": map[string]interface{}{
+				"type": "string", "description": "需求类型",
+			},
+			"spec": map[string]interface{}{
+				"type": "string", "description": "需求描述",
+			},
+			"verify": map[string]interface{}{
+				"type": "string", "description": "验收标准",
+			},
+			"source": map[string]interface{}{
+				"type": "string", "description": "需求来源",
+			},
+			"sourceNote": map[string]interface{}{
+				"type": "string", "description": "来源备注",
+			},
+			"estimate": map[string]interface{}{
+				"type": "string", "description": "预计工时",
+			},
+			"keywords": map[string]interface{}{
+				"type": "string", "description": "关键词",
+			},
+		},
+		[]string{"title", "product", "pri", "category"},
 		func(arguments map[string]interface{}) (*mcp.CallToolResult, error) {
-			resp, err := zentaoClient.CreateStories(&zentao.CreateStoriesRequest{})
+			req := &zentao.CreateStoriesRequest{}
+
+			if title, ok := arguments["title"].(string); ok {
+				req.Title = title
+			}
+			if product, ok := arguments["product"].(string); ok {
+				if productInt, err := strconv.Atoi(product); err == nil {
+					req.Product = productInt
+				}
+			}
+			if pri, ok := arguments["pri"].(string); ok {
+				if priInt, err := strconv.Atoi(pri); err == nil {
+					req.Pri = priInt
+				}
+			}
+			if category, ok := arguments["category"].(string); ok {
+				req.Category = category
+			}
+			if spec, ok := arguments["spec"].(string); ok {
+				req.Spec = spec
+			}
+			if verify, ok := arguments["verify"].(string); ok {
+				req.Verify = verify
+			}
+			if source, ok := arguments["source"].(string); ok {
+				req.Source = source
+			}
+			if sourceNote, ok := arguments["sourceNote"].(string); ok {
+				req.Sourcenote = sourceNote
+			}
+			if estimate, ok := arguments["estimate"].(string); ok {
+				if estimateFloat, err := strconv.ParseFloat(estimate, 64); err == nil {
+					req.Estimate = estimateFloat
+				}
+			}
+			if keywords, ok := arguments["keywords"].(string); ok {
+				req.Keywords = keywords
+			}
+
+			resp, err := zentaoClient.CreateStories(req)
 			if err != nil {
 				return nil, fmt.Errorf("创建需求失败: %w", err)
 			}
@@ -1071,11 +1254,74 @@ func registerBuildTools(s *server.MCPServer) {
 			"project_id": map[string]interface{}{
 				"type": "string", "description": "项目ID",
 			},
+			"execution": map[string]interface{}{
+				"type": "string", "description": "所属执行",
+			},
+			"product": map[string]interface{}{
+				"type": "string", "description": "所属产品",
+			},
+			"name": map[string]interface{}{
+				"type": "string", "description": "版本名称",
+			},
+			"builder": map[string]interface{}{
+				"type": "string", "description": "构建者",
+			},
+			"branch": map[string]interface{}{
+				"type": "string", "description": "所属分支",
+			},
+			"date": map[string]interface{}{
+				"type": "string", "description": "打包日期",
+			},
+			"scmPath": map[string]interface{}{
+				"type": "string", "description": "源代码地址",
+			},
+			"filePath": map[string]interface{}{
+				"type": "string", "description": "下载地址",
+			},
+			"desc": map[string]interface{}{
+				"type": "string", "description": "版本描述",
+			},
 		},
-		[]string{"project_id"},
+		[]string{"project_id", "execution", "product", "name", "builder"},
 		func(arguments map[string]interface{}) (*mcp.CallToolResult, error) {
 			projectID := arguments["project_id"].(string)
-			resp, err := zentaoClient.CreateProjectsBuilds(projectID, &zentao.CreateProjectsBuildsRequest{})
+			req := &zentao.CreateProjectsBuildsRequest{}
+
+			if execution, ok := arguments["execution"].(string); ok {
+				if executionInt, err := strconv.Atoi(execution); err == nil {
+					req.Execution = executionInt
+				}
+			}
+			if product, ok := arguments["product"].(string); ok {
+				if productInt, err := strconv.Atoi(product); err == nil {
+					req.Product = productInt
+				}
+			}
+			if name, ok := arguments["name"].(string); ok {
+				req.Name = name
+			}
+			if builder, ok := arguments["builder"].(string); ok {
+				req.Builder = builder
+			}
+			if branch, ok := arguments["branch"].(string); ok {
+				if branchInt, err := strconv.Atoi(branch); err == nil {
+					req.Branch = branchInt
+				}
+			}
+			if date, ok := arguments["date"].(string); ok {
+				req.Date = date
+			}
+			if scmPath, ok := arguments["scmPath"].(string); ok {
+				req.Scmpath = scmPath
+			}
+			if filePath, ok := arguments["filePath"].(string); ok {
+				req.Filepath = filePath
+			}
+			if desc, ok := arguments["desc"].(string); ok {
+				req.Desc = desc
+			}
+
+			resp, err := zentaoClient.CreateProjectsBuilds(projectID, req)
 			if err != nil {
 				return nil, fmt.Errorf("创建版本失败: %w", err)
 			}
@@ -1392,10 +1638,76 @@ func registerFeedbackTools(s *server.MCPServer) {
 
 	// 创建反馈
 	addTool(s, "zentao_create_feedback", "创建反馈",
-		map[string]interface{}{},
-		[]string{},
+		map[string]interface{}{
+			"product": map[string]interface{}{
+				"type": "string", "description": "所属产品",
+			},
+			"title": map[string]interface{}{
+				"type": "string", "description": "标题",
+			},
+			"module": map[string]interface{}{
+				"type": "string", "description": "所属分类",
+			},
+			"type": map[string]interface{}{
+				"type": "string", "description": "类型(story 需求 | task 任务 | bug Bug | todo 代办 | advice 建议)",
+			},
+			"desc": map[string]interface{}{
+				"type": "string", "description": "描述",
+			},
+			"public": map[string]interface{}{
+				"type": "string", "description": "公开",
+			},
+			"notify": map[string]interface{}{
+				"type": "string", "description": "通知",
+			},
+			"notifyEmail": map[string]interface{}{
+				"type": "string", "description": "通知邮箱",
+			},
+			"feedbackBy": map[string]interface{}{
+				"type": "string", "description": "反馈者",
+			},
+		},
+		[]string{"product", "title"},
 		func(arguments map[string]interface{}) (*mcp.CallToolResult, error) {
-			resp, err := zentaoClient.CreateFeedbacks(&zentao.CreateFeedbacksRequest{})
+			req := &zentao.CreateFeedbacksRequest{}
+
+			if product, ok := arguments["product"].(string); ok {
+				if productInt, err := strconv.Atoi(product); err == nil {
+					req.Product = productInt
+				}
+			}
+			if title, ok := arguments["title"].(string); ok {
+				req.Title = title
+			}
+			if module, ok := arguments["module"].(string); ok {
+				if moduleInt, err := strconv.Atoi(module); err == nil {
+					req.Module = moduleInt
+				}
+			}
+			if typ, ok := arguments["type"].(string); ok {
+				req.Type = typ
+			}
+			if desc, ok := arguments["desc"].(string); ok {
+				req.Desc = desc
+			}
+			if public, ok := arguments["public"].(string); ok {
+				if publicInt, err := strconv.Atoi(public); err == nil {
+					req.Public = publicInt
+				}
+			}
+			if notify, ok := arguments["notify"].(string); ok {
+				if notifyInt, err := strconv.Atoi(notify); err == nil {
+					req.Notify = notifyInt
+				}
+			}
+			if notifyEmail, ok := arguments["notifyEmail"].(string); ok {
+				req.Notifyemail = notifyEmail
+			}
+			if feedbackBy, ok := arguments["feedbackBy"].(string); ok {
+				req.Feedbackby = feedbackBy
+			}
+
+			resp, err := zentaoClient.CreateFeedbacks(req)
 			if err != nil {
 				return nil, fmt.Errorf("创建反馈失败: %w", err)
 			}
@@ -1511,10 +1823,42 @@ func registerTicketTools(s *server.MCPServer) {
 
 	// 创建工单
 	addTool(s, "zentao_create_ticket", "创建工单",
-		map[string]interface{}{},
-		[]string{},
+		map[string]interface{}{
+			"product": map[string]interface{}{
+				"type": "string", "description": "所属产品ID",
+			},
+			"module": map[string]interface{}{
+				"type": "string", "description": "所属模块ID",
+			},
+			"title": map[string]interface{}{
+				"type": "string", "description": "工单名称",
+			},
+			"type": map[string]interface{}{
+				"type": "string", "description": "工单类型(code 程序报错 | data 数据错误 | stuck 流程卡断 | security 安全问题 | affair 事务)",
+			},
+		},
+		[]string{"product", "module", "title"},
 		func(arguments map[string]interface{}) (*mcp.CallToolResult, error) {
-			resp, err := zentaoClient.CreateTickets(&zentao.CreateTicketsRequest{})
+			req := &zentao.CreateTicketsRequest{}
+
+			if product, ok := arguments["product"].(string); ok {
+				if productInt, err := strconv.Atoi(product); err == nil {
+					req.Product = productInt
+				}
+			}
+			if module, ok := arguments["module"].(string); ok {
+				if moduleInt, err := strconv.Atoi(module); err == nil {
+					req.Module = moduleInt
+				}
+			}
+			if title, ok := arguments["title"].(string); ok {
+				req.Title = title
+			}
+			if typ, ok := arguments["type"].(string); ok {
+				req.Type = typ
+			}
+
+			resp, err := zentaoClient.CreateTickets(req)
 			if err != nil {
 				return nil, fmt.Errorf("创建工单失败: %w", err)
 			}
