@@ -132,6 +132,41 @@ Inspector 会在浏览器中打开，提供：
 
 查看 [SCRIPTS.md](SCRIPTS.md) 了解详细说明。
 
+## 作为 Agent Skill 使用
+
+本项目提供**独立**的 **SKILL.md** 形态 Skill（不依赖本仓库的 MCP 服务器），可在 **OpenClaw**、**Cursor**、**Claude Code** 等所有兼容 [AgentSkills](https://agentskills.io/) / SKILL.md 格式的 AI Agent 平台中使用。Agent 通过**禅道开放 API**（HTTP + JSON）与禅道交互，仅需具备发起 HTTP 请求的能力。
+
+### Skill 包位置
+
+仓库内 Skill 目录：`skill/`，结构如下：
+
+```
+skill/
+├── SKILL.md             # 元数据与使用说明（认证、路径速查）
+├── references/
+│   └── api.md           # 禅道开放 API 路径与方法参考
+└── examples.md         # 典型工作流示例（基于 HTTP API）
+```
+
+### 各平台放置方式
+
+| 平台 | 放置路径 |
+|------|----------|
+| **Cursor**（项目级） | `.cursor/skills/zentao-pm/` — 将 `skill/` 目录内容复制到此 |
+| **Cursor**（本机共享） | `~/.cursor/skills/zentao-pm/` |
+| **OpenClaw**（工作区） | `./skills/zentao-pm/` |
+| **OpenClaw**（本机共享） | `~/.openclaw/skills/zentao-pm/` |
+| **其他兼容 AgentSkills 的平台** | 按该平台文档将 `skill/` 内容放到其 skills 根目录下的 `zentao-pm/` |
+
+### 使用前提
+
+- 用户提供禅道**站点地址**与**账号/密码**（或 Token）。
+- Agent 所在平台支持发起 **HTTP 请求**（如 fetch、curl 或内置 request 工具）。
+
+本仓库另有基于 MCP 的用法（见上文「配置」）；此 Skill 与 MCP 无绑定，可单独复制到任意兼容 SKILL.md 的平台使用。更多说明见 [docs/SKILL_改造指南.md](docs/SKILL_改造指南.md)。
+
+---
+
 ## 项目结构
 
 ```
@@ -151,6 +186,11 @@ Inspector 会在浏览器中打开，提供：
 │   ├── test.bat         # 测试脚本
 │   ├── debug.bat/sh     # 调试脚本
 │   └── README.md        # 脚本说明
+├── skill/               # Agent Skill 包（SKILL.md 格式）
+│   ├── SKILL.md
+│   ├── references/api.md
+│   └── examples.md
+├── docs/                # 文档（含 SKILL 改造指南）
 ├── TEST.md              # 测试文档
 └── SCRIPTS.md           # 脚本快速参考
 ```
@@ -178,10 +218,10 @@ vim scripts/deploy.sh  # 修改服务器信息
 
 ## 依赖
 
-- Go 1.21+
+- Go 1.23+（与 `go.mod` 中版本一致）
 - github.com/mark3labs/mcp-go
 
 ## License
 
-MIT
+MIT，全文见仓库根目录 [LICENSE](LICENSE)。
 
